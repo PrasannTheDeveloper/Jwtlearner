@@ -1,0 +1,62 @@
+﻿using Jwtlearner.Entities;
+using Jwtlearner.Models;
+using Jwtlearner.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Jwtlearner.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class AuthController(IAuthService authService) : ControllerBase
+    {
+        public static User user = new User();
+        [HttpPost("register")]
+        public async Task<ActionResult<User>> Register(UserDto request)
+        {
+            var user = await authService.RegisterAsync(request);
+            if (user is null)
+            {
+                return BadRequest("Username already exists.");
+            }
+            return Ok(user);
+        }
+
+        [HttpPost("login")]
+        public async Task<ActionResult<TokenResponseDto>> Login(UserDto request)
+        {
+            var result = await authService.LoginAsync(request);
+            if (result is null)
+            {
+                return BadRequest("invalid username or password."); 
+            }
+            return Ok(result);
+        }
+
+        [Authorize]
+        [HttpGet]
+        public IActionResult AuthenticatedOnlyEndpoint()
+        {
+            return Ok("You are Authenticated !");
+        }
+
+        [Authorize(Roles = "Admin")]
+        [HttpGet("admin-only")]
+        public IActionResult AdminOnlyEndpoint()
+        {
+            Console.Write("admin called");
+            return Ok("You are an Admin !");
+        }
+        [HttpPost("refresh-token")]
+        public async Task<ActionResult<TokenResponseDto>> RefreshToken(RefreshTokenRequestDto request)
+        {
+            var result = await authService.RefreshTokensAsync(request);
+            if(result is null || result.AccessToken is null ||result.RefreshToken is null)
+            {
+                return Unauthorized("Invalid refresh Tokens");
+            }
+            return Ok(result);
+        }
+    }
+}
+
